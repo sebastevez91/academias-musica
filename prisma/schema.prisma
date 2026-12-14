@@ -1,0 +1,17 @@
+// Schema de Prisma: describe las tablas de la base de datos.
+// La conexión (URL) no va acá: en Prisma 7 se configura en prisma.config.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Instrument {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+}
