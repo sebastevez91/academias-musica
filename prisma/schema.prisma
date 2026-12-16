@@ -10,8 +10,253 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum Level {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum Modality {
+  IN_PERSON
+  ONLINE
+}
+
+enum AcademyStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum LessonStatus {
+  SCHEDULED
+  DONE
+  CANCELLED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Method {
+  CASH
+  TRANSFER
+  MERCADO_PAGO
+}
+
+model User {
+  id            String       @id
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  memberships   Membership[]
+}
+
+model Course {
+  id           String   @id @default(cuid())
+  academyId    String
+  instrumentId String
+  title        String
+  level        Level
+  modality     Modality
+  capacity     Int
+  monthlyPrice Int // en centavos
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  academy     Academy         @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  instrument  Instrument      @relation(fields: [instrumentId], references: [id])
+  teachers    CourseTeacher[]
+  schedules   Schedule[]
+  lessons     Lesson[]
+  enrollments Enrollment[]
+
+  @@index([academyId])
+}
+
+model CourseTeacher {
+  courseId            String
+  teacherMembershipId String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [teacherMembershipId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, teacherMembershipId])
+}
+
+model Schedule {
+  id          String   @id @default(cuid())
+  courseId    String
+  dayOfWeek   Int      // 0 = domingo ... 6 = sábado.
+  startTime   String
+  durationMin Int
+  room        String?
+  meetingUrl  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
 model Instrument {
   id        String   @id @default(cuid())
   name      String   @unique
+  courses   Course[]
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Lesson {
+  id          String       @id @default(cuid())
+  courseId    String
+  startsAt    DateTime
+  status      LessonStatus @default(SCHEDULED)
+  meetingUrl  String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  attendances Attendance[]
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Enrollment {
+  id                  String           @id @default(cuid())
+  academyId           String
+  courseId            String
+  studentMembershipId String
+  status              EnrollmentStatus @default(ACTIVE)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  academy     Academy      @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student     Membership   @relation(fields: [studentMembershipId], references: [id], onDelete: Cascade)
+  invoices    Invoice[]
+  attendances Attendance[]
+
+  @@unique([courseId, studentMembershipId])
+  @@index([academyId])
+}
+
+model Attendance {
+  id           String   @id @default(cuid())
+  lessonId     String
+  enrollmentId String
+  present      Boolean
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  lesson     Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, enrollmentId])
+}
+
+model Invoice {
+  id           String        @id @default(cuid())
+  enrollmentId String
+  academyId    String
+  period       String
+  amount       Int
+  payments      Payment[]
+  dueDate      DateTime
+  status       InvoiceStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  academy    Academy    @relation(fields: [academyId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, period])
+  @@index([academyId])
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  amount     Int
+  method     Method
+  provider   String
+  invoiceId  String
+  externalId String?       @unique
+  academyId  String
+  status     PaymentStatus @default(PENDING)
+  paidAt     DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  academy Academy @relation(fields: [academyId], references: [id])
+}
+
+model PaymentMethodConfig {
+  id        String   @id @default(cuid())
+  academyId String
+  method    Method
+  active    Boolean  @default(true)
+  details   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  academy Academy @relation(fields: [academyId], references: [id], onDelete: Cascade)
+
+  @@unique([academyId, method])
+}
+
+model Academy {
+  id             String                @id @default(cuid())
+  name           String
+  slug           String                @unique
+  address        String?
+  city           String?
+  status         AcademyStatus         @default(PENDING)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  memberships    Membership[]
+  courses        Course[]
+  enrollments    Enrollment[]
+  invoices       Invoice[]
+  payments       Payment[]
+  paymentMethods PaymentMethodConfig[]
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String
+  academyId String
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  academy        Academy         @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  courseTeachers CourseTeacher[]
+  enrollments    Enrollment[]
+
+  @@unique([userId, academyId, role])
+  @@index([academyId])
 }
