@@ -73,6 +73,8 @@ model User {
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   memberships   Membership[]
+  sessions      Session[]
+  accounts      Account[]
 }
 
 model Course {
@@ -112,7 +114,7 @@ model CourseTeacher {
 model Schedule {
   id          String   @id @default(cuid())
   courseId    String
-  dayOfWeek   Int      // 0 = domingo ... 6 = sábado.
+  dayOfWeek   Int // 0 = domingo ... 6 = sábado.
   startTime   String
   durationMin Int
   room        String?
@@ -183,7 +185,7 @@ model Invoice {
   academyId    String
   period       String
   amount       Int
-  payments      Payment[]
+  payments     Payment[]
   dueDate      DateTime
   status       InvoiceStatus @default(PENDING)
   createdAt    DateTime      @default(now())
@@ -259,4 +261,49 @@ model Membership {
 
   @@unique([userId, academyId, role])
   @@index([academyId])
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
 }
