@@ -33,12 +33,13 @@ Next.js 16 (App Router) + TypeScript, Prisma + PostgreSQL, Better Auth, Tailwind
 - `npm run build` / `npm run start`: production build, then serve it
 - `npm run typecheck`: `tsc --noEmit`
 - `npm run lint`: ESLint (flat config in `eslint.config.mjs`, using `eslint-config-next` core-web-vitals and typescript)
+- `npm test`: `vitest run` (unit tests, single run). One file: `npm test -- src/modules/academies/slug.test.ts`
 - `npm run db:migrate`: `prisma migrate dev` (creates and applies a migration in `prisma/migrations/`, over `DATABASE_URL_UNPOOLED`). The user runs migrations; do not run it unless asked.
 - `npm run db:generate`: `prisma generate` (regenerates the client in `src/generated/prisma`; run it after editing `prisma/schema.prisma`)
 - `npm run db:studio`: `prisma studio` (browser UI to inspect the database)
 - `postinstall` runs `prisma generate` automatically after `npm install`
 
-There is no test runner yet (Vitest and Playwright are planned).
+Unit tests live next to the code they cover (`slug.ts` → `slug.test.ts`). Playwright is planned, not installed yet.
 
 ## Next.js 16: things that differ from older Next.js
 
