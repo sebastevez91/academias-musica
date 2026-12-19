@@ -244,6 +244,7 @@ model Academy {
   invoices       Invoice[]
   payments       Payment[]
   paymentMethods PaymentMethodConfig[]
+  invitations    Invitation[]
 }
 
 model Membership {
@@ -258,6 +259,7 @@ model Membership {
   academy        Academy         @relation(fields: [academyId], references: [id], onDelete: Cascade)
   courseTeachers CourseTeacher[]
   enrollments    Enrollment[]
+  invitations    Invitation[]
 
   @@unique([userId, academyId, role])
   @@index([academyId])
@@ -306,4 +308,21 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+}
+
+model Invitation {
+  id                    String    @id
+  academyId             String
+  email                 String
+  role                  Role
+  tokenHash             String    @unique
+  expiresAt             DateTime
+  acceptedAt            DateTime?
+  invitedByMembershipId String
+  createdAt             DateTime  @default(now())
+
+  academy    Academy    @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [invitedByMembershipId], references: [id], onDelete: Cascade)
+
+  @@index([academyId])
 }

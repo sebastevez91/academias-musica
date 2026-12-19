@@ -27,6 +27,9 @@ async function Academia({ params }: Pick<PageProps<"/panel/[academySlug]">, "par
         <h1 className="text-2xl font-semibold">{academy.name}</h1>
         <p className="text-zinc-500">Tu rol: {nombresDeRoles(roles)}</p>
       </div>
+      {roles.includes("ADMIN") && (
+        <Link href={`/panel/${academy.slug}/profesores`} className="text-sm underline">Profesores</Link>
+      )}
       <Link href="/panel" className="text-sm underline">Volver a mis academias</Link>
     </div>
   );

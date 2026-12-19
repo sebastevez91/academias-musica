@@ -2,10 +2,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { db } from "@/lib/db"; // ajustá al nombre que exporta tu db.ts
+import { db } from "@/lib/db"; 
 import type { Role } from "@/generated/prisma/client";
 
-// Importá el enum Role desde tu cliente generado (buscá en src/generated/prisma)
 
 export async function requireAcademyAccess(slug: string, allowedRoles: Role[]) {
 
@@ -27,6 +26,7 @@ export async function requireAcademyAccess(slug: string, allowedRoles: Role[]) {
             academyId: academy.id,
         },
         select: {
+            id: true,
             role: true,
         },
     });
@@ -36,5 +36,5 @@ export async function requireAcademyAccess(slug: string, allowedRoles: Role[]) {
         notFound();
     }
 
-    return { user: session.user, academy, roles };
+    return { user: session.user, academy, roles, memberships };
 }
